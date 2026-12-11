@@ -1,0 +1,1741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06100d">
+  <meta name="description" content="Christmas Tree v17.6 - an interactive winter greeting scene.">
+  <title>Christmas Tree v17.6</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306100d'/%3E%3Cpath d='M32 8 16 30h9L12 47h15v9h10v-9h15L39 30h9Z' fill='%2357b982'/%3E%3Ccircle cx='25' cy='35' r='3' fill='%23f4c75b'/%3E%3Ccircle cx='40' cy='27' r='2.5' fill='%23eb6354'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f1e6;
+      --muted: rgba(232, 241, 235, 0.62);
+      --faint: rgba(232, 241, 235, 0.12);
+      --line: rgba(232, 241, 235, 0.2);
+      --surface: rgba(7, 19, 15, 0.76);
+      --surface-solid: #0b1b16;
+      --green: #65c48d;
+      --green-deep: #0b3828;
+      --gold: #f4c75b;
+      --red: #eb6354;
+      --ice: #bfe7e2;
+      --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: "Avenir Next", Avenir, "Segoe UI", Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100svh;
+      overflow: hidden;
+      background: #06100d;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+
+    .page {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100svh;
+      padding: 28px clamp(22px, 4vw, 64px) max(22px, env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(244, 199, 91, 0.46);
+      border-radius: 50%;
+      background: rgba(8, 30, 22, 0.58);
+      box-shadow: inset 0 0 0 4px rgba(101, 196, 141, 0.06);
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--green);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+
+    .brand-mark::before {
+      top: 9px;
+    }
+
+    .brand-mark::after {
+      top: 16px;
+      width: 16px;
+      height: 14px;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .brand-copy strong {
+      overflow: hidden;
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.13em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand-copy span {
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 0.78rem;
+      font-style: italic;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--faint);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .live-pill::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      content: "";
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 0 17px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(8, 25, 19, 0.48);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .button:hover {
+      border-color: rgba(244, 199, 91, 0.58);
+      background: rgba(15, 49, 36, 0.82);
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .button.primary {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #112116;
+    }
+
+    .button.primary:hover {
+      border-color: #ffe392;
+      background: #ffe392;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .main {
+      position: relative;
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(280px, 0.72fr) minmax(440px, 1.28fr);
+      gap: clamp(28px, 6vw, 110px);
+      min-height: 0;
+      padding: 18px 0;
+    }
+
+    .hero {
+      align-self: center;
+      max-width: 510px;
+      padding-left: clamp(0px, 2vw, 28px);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 22px;
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 650;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 26px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+    }
+
+    h1 {
+      max-width: 620px;
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(3.45rem, 7vw, 7.8rem);
+      font-weight: 400;
+      letter-spacing: -0.055em;
+      line-height: 0.85;
+    }
+
+    h1 em {
+      display: block;
+      color: var(--green);
+      font-weight: 400;
+    }
+
+    .intro {
+      max-width: 390px;
+      margin: 28px 0 0;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: clamp(1rem, 1.2vw, 1.17rem);
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 32px;
+    }
+
+    .tree-stage {
+      position: relative;
+      align-self: stretch;
+      min-width: 0;
+      min-height: 440px;
+      pointer-events: none;
+    }
+
+    .season-card {
+      position: absolute;
+      top: 11%;
+      right: 1%;
+      z-index: 1;
+      display: grid;
+      gap: 8px;
+      width: min(196px, 26vw);
+      padding: 16px 17px;
+      border: 1px solid rgba(232, 241, 235, 0.14);
+      border-radius: 8px;
+      background: rgba(6, 20, 15, 0.52);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .season-card-label {
+      color: var(--muted);
+      font-size: 0.63rem;
+      font-weight: 650;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .season-card strong {
+      font-family: var(--display);
+      font-size: clamp(1.25rem, 2vw, 1.7rem);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .season-card span {
+      color: var(--green);
+      font-size: 0.75rem;
+    }
+
+    .footer {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 18px;
+    }
+
+    .footer-note {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .footer-note::before {
+      width: 7px;
+      height: 7px;
+      border: 1px solid var(--red);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .controls {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 15px 60px rgba(0, 0, 0, 0.22);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+
+    .control {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 180ms ease, background 180ms ease;
+    }
+
+    .control:hover,
+    .control[aria-pressed="true"] {
+      background: rgba(101, 196, 141, 0.14);
+      color: var(--ink);
+    }
+
+    .control[aria-pressed="true"]::after {
+      position: absolute;
+      bottom: 5px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--green);
+      content: "";
+    }
+
+    .control svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.7;
+    }
+
+    .control[data-tooltip]::before {
+      position: absolute;
+      bottom: calc(100% + 11px);
+      left: 50%;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #10271e;
+      color: var(--ink);
+      content: attr(data-tooltip);
+      font-size: 0.68rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 4px);
+      transition: opacity 160ms ease, transform 160ms ease;
+      white-space: nowrap;
+    }
+
+    .control:hover::before,
+    .control:focus-visible::before {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .signature {
+      justify-self: end;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 0.78rem;
+      font-style: italic;
+      text-align: right;
+    }
+
+    .signature strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 0.62rem;
+      font-style: normal;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .modal {
+      width: min(610px, calc(100vw - 28px));
+      max-height: min(760px, calc(100svh - 28px));
+      margin: auto;
+      padding: 0;
+      border: 1px solid rgba(244, 199, 91, 0.28);
+      border-radius: 8px;
+      background: #0b1d17;
+      color: var(--ink);
+      box-shadow: 0 30px 120px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .modal::backdrop {
+      background: rgba(1, 8, 6, 0.78);
+      -webkit-backdrop-filter: blur(9px);
+      backdrop-filter: blur(9px);
+    }
+
+    .modal[open] {
+      animation: modal-in 260ms ease both;
+    }
+
+    @keyframes modal-in {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+      }
+    }
+
+    .letter {
+      position: relative;
+      overflow: auto;
+      max-height: inherit;
+      padding: clamp(28px, 5vw, 54px);
+      background:
+        linear-gradient(rgba(244, 199, 91, 0.045), rgba(244, 199, 91, 0.045)),
+        repeating-linear-gradient(0deg, transparent 0 31px, rgba(232, 241, 235, 0.045) 31px 32px);
+    }
+
+    .letter::after {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 12px;
+      height: 12px;
+      border-left: 1px solid rgba(244, 199, 91, 0.32);
+      border-bottom: 1px solid rgba(244, 199, 91, 0.32);
+      background: #07140f;
+      content: "";
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(7, 20, 15, 0.7);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--ink);
+    }
+
+    .modal-close svg {
+      width: 15px;
+      height: 15px;
+      vertical-align: middle;
+    }
+
+    .letter-kicker {
+      margin: 0 0 26px 38px;
+      color: var(--gold);
+      font-size: 0.66rem;
+      font-weight: 650;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .letter h2 {
+      max-width: 460px;
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.25rem, 6vw, 4rem);
+      font-weight: 400;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+    }
+
+    .letter-message {
+      white-space: pre-line;
+    }
+
+    .letter-body {
+      min-height: 92px;
+      margin: 22px 0;
+      color: rgba(245, 241, 230, 0.72);
+      font-family: var(--display);
+      font-size: 1.08rem;
+      line-height: 1.65;
+    }
+
+    .letter-recipient {
+      margin: 28px 0 -12px 38px;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 0.93rem;
+      font-style: italic;
+    }
+
+    .letter-recipient span {
+      color: var(--ink);
+    }
+
+    .signoff {
+      margin: 0 0 30px;
+      color: var(--green);
+      font-family: var(--display);
+      font-size: 1.05rem;
+      font-style: italic;
+    }
+
+    .letter-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-top: 24px;
+      border-top: 1px solid var(--faint);
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field:last-of-type {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.64rem;
+      font-weight: 650;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.14);
+      color: var(--ink);
+      transition: border-color 160ms ease;
+    }
+
+    .field input:hover,
+    .field textarea:hover {
+      border-color: rgba(232, 241, 235, 0.36);
+    }
+
+    .field input {
+      height: 43px;
+      padding: 0 12px;
+    }
+
+    .field textarea {
+      min-height: 76px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      grid-column: 1 / -1;
+      gap: 9px;
+      margin-top: 7px;
+    }
+
+    .form-note {
+      grid-column: 1 / -1;
+      min-height: 1em;
+      margin: 1px 0 0;
+      color: var(--green);
+      font-size: 0.71rem;
+      text-align: right;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .page {
+        padding: 20px clamp(18px, 4vw, 32px) max(18px, env(safe-area-inset-bottom));
+      }
+
+      .main {
+        grid-template-columns: 1fr;
+        align-content: space-between;
+        gap: 0;
+        padding: 24px 0 0;
+      }
+
+      .hero {
+        position: relative;
+        z-index: 2;
+        align-self: start;
+        max-width: 550px;
+        padding-left: 0;
+      }
+
+      .eyebrow {
+        margin-bottom: 15px;
+      }
+
+      h1 {
+        font-size: clamp(3.2rem, 12vw, 5.6rem);
+      }
+
+      .intro {
+        max-width: 320px;
+        margin-top: 18px;
+        font-size: 0.95rem;
+      }
+
+      .hero-actions {
+        margin-top: 20px;
+      }
+
+      .tree-stage {
+        position: absolute;
+        inset: 0;
+        min-height: 0;
+      }
+
+      .season-card {
+        top: 51%;
+        right: 0;
+        width: 158px;
+        padding: 13px 14px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      body {
+        overflow: auto;
+      }
+
+      .page {
+        min-height: 100svh;
+      }
+
+      .live-pill {
+        display: none;
+      }
+
+      .top-actions .button {
+        width: 40px;
+        min-height: 40px;
+        padding: 0;
+      }
+
+      .top-actions .button span {
+        display: none;
+      }
+
+      .main {
+        min-height: 640px;
+      }
+
+      .hero {
+        padding-top: 22px;
+      }
+
+      h1 {
+        max-width: 340px;
+        font-size: clamp(3.1rem, 16vw, 4.8rem);
+      }
+
+      .intro {
+        max-width: 260px;
+        line-height: 1.5;
+      }
+
+      .hero-actions .button.secondary {
+        min-width: 44px;
+        padding: 0 13px;
+      }
+
+      .hero-actions .button.secondary span {
+        display: none;
+      }
+
+      .season-card {
+        top: auto;
+        right: 0;
+        bottom: 4%;
+        width: 142px;
+      }
+
+      .footer {
+        grid-template-columns: 1fr auto;
+      }
+
+      .footer-note {
+        display: none;
+      }
+
+      .signature {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+        margin-top: 2px;
+        text-align: left;
+      }
+
+      .controls {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+
+      .letter-form {
+        grid-template-columns: 1fr;
+      }
+
+      .field:last-of-type,
+      .form-actions,
+      .form-note {
+        grid-column: 1;
+      }
+
+      .form-actions {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .brand-copy strong {
+        font-size: 0.68rem;
+      }
+
+      .hero-actions .button.primary span {
+        display: inline;
+      }
+
+      .season-card {
+        width: 128px;
+      }
+    }
+
+    @media (max-height: 700px) and (min-width: 901px) {
+      .page {
+        padding-top: 18px;
+      }
+
+      .main {
+        grid-template-columns: minmax(260px, 0.62fr) minmax(400px, 1.38fr);
+      }
+
+      h1 {
+        font-size: clamp(3.2rem, 6.2vw, 5.7rem);
+      }
+
+      .intro {
+        margin-top: 18px;
+      }
+
+      .hero-actions {
+        margin-top: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
+  <div class="noise" aria-hidden="true"></div>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="brand" aria-label="Christmas Tree version 17.6">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <strong>Christmas Tree</strong>
+          <span>Winter edition, v17.6</span>
+        </span>
+      </div>
+
+      <div class="top-actions">
+        <span class="live-pill">Scene live</span>
+        <button class="button" id="openCard" type="button" aria-label="Open greeting card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <path d="m3 7 9 6 9-6"></path>
+          </svg>
+          <span>Greeting</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">A little light for December</p>
+        <h1 id="page-title">Merry <em>Christmas.</em></h1>
+        <p class="intro">A quiet winter scene for the people, places, and small rituals that make the season feel warm.</p>
+        <div class="hero-actions">
+          <button class="button primary" id="sparkleButton" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 3-1.6 5.4L5 10l5.4 1.6L12 17l1.6-5.4L19 10l-5.4-1.6Z"></path>
+              <path d="m19 16-.7 2.3L16 19l2.3.7L19 22l.7-2.3L22 19l-2.3-.7Z"></path>
+            </svg>
+            <span>Light the tree</span>
+          </button>
+          <button class="button secondary" id="sceneButton" type="button" aria-label="Toggle snowfall" aria-pressed="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5l-15.6 11"></path>
+              <path d="m9 4 3 2 3-2M9 20l3-2 3 2M4 10l3 1-1 3M20 14l-3-1 1-3M6 17l2-2 3 2M18 7l-2 2-3-2"></path>
+            </svg>
+            <span>Snow</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="tree-stage" aria-hidden="true">
+        <div class="season-card">
+          <span class="season-card-label">The season</span>
+          <strong id="christmasCountdown">14 days</strong>
+          <span>until Christmas</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-note">Dec 25 · Winter solstice</div>
+
+      <div class="controls" aria-label="Scene settings">
+        <button class="control" id="twinkleButton" type="button" data-tooltip="Light rhythm" aria-label="Toggle twinkling lights" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 22h4"></path>
+            <path d="M8.2 14.5A7 7 0 1 1 15.8 14.5C14.7 15.3 14 16.2 14 18h-4c0-1.8-.7-2.7-1.8-3.5Z"></path>
+          </svg>
+        </button>
+        <button class="control" id="soundButton" type="button" data-tooltip="Sound" aria-label="Toggle sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4Z"></path>
+            <path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"></path>
+          </svg>
+        </button>
+        <button class="control" id="snowButton" type="button" data-tooltip="Snowfall" aria-label="Toggle snowfall" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5l-15.6 11"></path>
+            <path d="m9 4 3 2 3-2M9 20l3-2 3 2"></path>
+          </svg>
+        </button>
+        <button class="control" id="replayButton" type="button" data-tooltip="Replay scene" aria-label="Replay scene entrance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="signature">
+        <strong>Christmas Tree v17.6</strong>
+        Made for a bright winter
+      </div>
+    </footer>
+  </div>
+
+  <dialog class="modal" id="greetingDialog" aria-labelledby="cardTitle">
+    <button class="modal-close" id="closeCard" type="button" aria-label="Close greeting card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+
+    <article class="letter">
+      <p class="letter-kicker">A note for you</p>
+      <h2 id="cardTitle">Merry<br>Christmas.</h2>
+      <p class="letter-recipient">For <span id="cardRecipient">friends</span></p>
+      <p class="letter-body letter-message" id="cardMessage">May the season bring you calm evenings, warm company, and a few bright surprises.</p>
+      <p class="signoff">With love, <span id="cardFrom">friends at v17.6</span></p>
+
+      <form class="letter-form" id="greetingForm">
+        <div class="field">
+          <label for="cardTo">To</label>
+          <input id="cardTo" name="to" maxlength="36" value="friends" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cardFromInput">From</label>
+          <input id="cardFromInput" name="from" maxlength="36" value="friends at v17.6" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cardMessageInput">Message</label>
+          <textarea id="cardMessageInput" name="message" maxlength="180">May the season bring you calm evenings, warm company, and a few bright surprises.</textarea>
+        </div>
+        <div class="form-actions">
+          <button class="button primary" type="submit">Save greeting</button>
+          <button class="button" id="shareButton" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path>
+            </svg>
+            <span>Share</span>
+          </button>
+        </div>
+        <p class="form-note" id="formNote" role="status" aria-live="polite"></p>
+      </form>
+    </article>
+  </dialog>
+
+  <p class="sr-only">An interactive Christmas tree with animated lights, snowfall, and a personal greeting card.</p>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const palette = {
+        skyTop: "#030b0b",
+        skyMid: "#071915",
+        skyBottom: "#0a241b",
+        greenDark: "#073325",
+        green: "#176644",
+        greenLight: "#50b47d",
+        gold: "#f4c75b",
+        red: "#eb6354",
+        cream: "#f6f0dd",
+        ice: "#bfe7e2"
+      };
+
+      const state = {
+        width: 0,
+        height: 0,
+        dpr: 1,
+        time: 0,
+        lastFrame: 0,
+        snow: true,
+        twinkle: true,
+        sound: false,
+        pointerX: 0,
+        pointerY: 0,
+        appear: reducedMotion ? 1 : 0,
+        bursts: [],
+        flakes: [],
+        stars: [],
+        ornaments: [],
+        audioContext: null,
+        soundTimer: null
+      };
+
+      function mulberry32(seed) {
+        return function random() {
+          let t = seed += 0x6D2B79F5;
+          t = Math.imul(t ^ t >>> 15, t | 1);
+          t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        state.width = Math.max(1, rect.width);
+        state.height = Math.max(1, rect.height);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(state.width * state.dpr);
+        canvas.height = Math.round(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        createAtmosphere();
+      }
+
+      function createAtmosphere() {
+        const random = mulberry32(17625);
+        const starCount = Math.round(state.width * state.height / 11500);
+        state.stars = Array.from({ length: starCount }, () => ({
+          x: random() * state.width,
+          y: random() * state.height * 0.58,
+          r: 0.35 + random() * 1.2,
+          phase: random() * Math.PI * 2,
+          speed: 0.25 + random() * 0.7
+        }));
+
+        const flakeCount = state.width < 700 ? 70 : 130;
+        const oldFlakes = state.flakes;
+        state.flakes = Array.from({ length: flakeCount }, (_, index) => {
+          const old = oldFlakes[index];
+          return old || {
+            x: random() * state.width,
+            y: random() * state.height,
+            r: 0.55 + random() * 2,
+            speed: 12 + random() * 34,
+            drift: 8 + random() * 28,
+            phase: random() * Math.PI * 2,
+            alpha: 0.15 + random() * 0.55
+          };
+        });
+
+        state.ornaments = Array.from({ length: 25 }, (_, index) => {
+          const r = mulberry32(481 + index * 67);
+          const t = 0.17 + r() * 0.77;
+          const halfWidth = treeGeometry().maxHalf * Math.pow(t, 0.9);
+          return {
+            t,
+            bias: (r() * 2 - 1) * 0.86,
+            halfWidth,
+            size: 3.7 + r() * 5.1,
+            color: index % 5 === 0 ? palette.red : index % 4 === 0 ? palette.ice : palette.gold,
+            phase: r() * Math.PI * 2
+          };
+        });
+      }
+
+      function treeGeometry() {
+        const mobile = state.width <= 900;
+        const compact = state.width <= 620;
+        const height = compact
+          ? Math.min(state.height * 0.55, state.width * 1.12, 570)
+          : mobile
+            ? Math.min(state.height * 0.61, state.width * 0.73, 650)
+            : Math.min(state.height * 0.71, 680);
+        const x = mobile ? state.width * (compact ? 0.52 : 0.66) : state.width * 0.7;
+        const baseY = compact ? state.height * 0.82 : mobile ? state.height * 0.83 : state.height * 0.87;
+        const topY = baseY - height;
+        return {
+          x,
+          baseY,
+          topY,
+          height,
+          maxHalf: height * (compact ? 0.34 : 0.315),
+          mobile,
+          compact
+        };
+      }
+
+      function easeOutCubic(value) {
+        return 1 - Math.pow(1 - value, 3);
+      }
+
+      function drawBackground() {
+        const { width, height } = state;
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, palette.skyTop);
+        sky.addColorStop(0.5, palette.skyMid);
+        sky.addColorStop(1, palette.skyBottom);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const horizonGlow = ctx.createRadialGradient(
+          width * 0.68,
+          height * 0.74,
+          0,
+          width * 0.68,
+          height * 0.74,
+          Math.max(width, height) * 0.62
+        );
+        horizonGlow.addColorStop(0, "rgba(59, 133, 91, 0.16)");
+        horizonGlow.addColorStop(0.45, "rgba(16, 63, 45, 0.09)");
+        horizonGlow.addColorStop(1, "rgba(3, 11, 11, 0)");
+        ctx.fillStyle = horizonGlow;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        state.stars.forEach((star) => {
+          const shimmer = 0.45 + Math.sin(state.time * star.speed + star.phase) * 0.25;
+          ctx.globalAlpha = Math.max(0.12, shimmer);
+          ctx.fillStyle = palette.cream;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        drawHorizon();
+      }
+
+      function drawHorizon() {
+        const { width, height } = state;
+        const horizon = height * 0.82;
+
+        ctx.fillStyle = "rgba(2, 13, 10, 0.54)";
+        ctx.beginPath();
+        ctx.moveTo(0, horizon + 10);
+        ctx.bezierCurveTo(width * 0.14, horizon - 44, width * 0.3, horizon - 5, width * 0.43, horizon - 20);
+        ctx.bezierCurveTo(width * 0.62, horizon - 46, width * 0.78, horizon + 4, width, horizon - 26);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(2, 10, 8, 0.8)";
+        ctx.beginPath();
+        ctx.moveTo(0, horizon + 62);
+        ctx.bezierCurveTo(width * 0.17, horizon + 22, width * 0.26, horizon + 61, width * 0.42, horizon + 35);
+        ctx.bezierCurveTo(width * 0.58, horizon + 12, width * 0.76, horizon + 58, width, horizon + 29);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+
+        const snowLine = ctx.createLinearGradient(0, horizon + 55, 0, height);
+        snowLine.addColorStop(0, "rgba(169, 204, 188, 0.02)");
+        snowLine.addColorStop(1, "rgba(169, 204, 188, 0.1)");
+        ctx.fillStyle = snowLine;
+        ctx.beginPath();
+        ctx.moveTo(0, horizon + 105);
+        ctx.bezierCurveTo(width * 0.2, horizon + 78, width * 0.35, horizon + 126, width * 0.53, horizon + 96);
+        ctx.bezierCurveTo(width * 0.72, horizon + 65, width * 0.87, horizon + 106, width, horizon + 79);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function layerPath(cx, topY, bottomY, halfWidth, side, points, random) {
+        const path = new Path2D();
+        path.moveTo(cx, topY);
+        for (let i = 1; i <= points; i += 1) {
+          const p = i / points;
+          const y = topY + (bottomY - topY) * p;
+          const edge = halfWidth * p;
+          const jag = edge * (0.05 + random() * 0.095);
+          path.lineTo(cx + side * (edge - jag * (i % 2 === 0 ? 1 : 0.15)), y);
+        }
+        path.lineTo(cx, bottomY - (bottomY - topY) * 0.04);
+        for (let i = points; i >= 1; i -= 1) {
+          const p = i / points;
+          const y = topY + (bottomY - topY) * p;
+          const edge = halfWidth * p;
+          const jag = edge * (0.06 + random() * 0.08);
+          path.lineTo(cx - side * (edge - jag * (i % 3 === 0 ? 1 : 0.1)), y);
+        }
+        path.closePath();
+        return path;
+      }
+
+      function drawTree() {
+        const tree = treeGeometry();
+        const appearance = easeOutCubic(Math.min(1, state.appear));
+        const tiltX = state.pointerX * (tree.mobile ? 4 : 7);
+        const tiltY = state.pointerY * 2.5;
+        const cx = tree.x + tiltX;
+        const topY = tree.topY + (1 - appearance) * 30 + tiltY;
+        const bottomY = tree.baseY;
+        const height = bottomY - topY;
+        const maxHalf = tree.maxHalf * (0.92 + appearance * 0.08);
+
+        ctx.save();
+
+        const groundGlow = ctx.createRadialGradient(cx, bottomY + 12, 2, cx, bottomY + 12, maxHalf * 2.2);
+        groundGlow.addColorStop(0, "rgba(68, 151, 104, 0.18)");
+        groundGlow.addColorStop(0.52, "rgba(42, 112, 79, 0.08)");
+        groundGlow.addColorStop(1, "rgba(4, 20, 15, 0)");
+        ctx.fillStyle = groundGlow;
+        ctx.beginPath();
+        ctx.ellipse(cx, bottomY + 12, maxHalf * 2.25, maxHalf * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#2c2014";
+        ctx.fillRect(cx - maxHalf * 0.085, bottomY - 26, maxHalf * 0.17, 45);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+        ctx.fillRect(cx, bottomY - 26, maxHalf * 0.08, 45);
+
+        const layerCount = 6;
+        for (let layer = 0; layer < layerCount; layer += 1) {
+          const random = mulberry32(9001 + layer * 331);
+          const start = layer / layerCount * 0.8;
+          const end = Math.min(1, 0.18 + (layer + 1) / layerCount * 0.88);
+          const layerTop = topY + height * start;
+          const layerBottom = topY + height * end;
+          const layerHalf = maxHalf * Math.pow(end, 0.91);
+          const drawWidth = layerHalf * (0.9 + appearance * 0.1);
+          const side = layer % 2 === 0 ? 1 : -1;
+          const path = layerPath(cx, layerTop, layerBottom, drawWidth, side, 12, random);
+          const green = ctx.createLinearGradient(cx - drawWidth, 0, cx + drawWidth, 0);
+          green.addColorStop(0, layer % 2 === 0 ? "#06291f" : "#083225");
+          green.addColorStop(0.45, layer % 2 === 0 ? "#10523a" : "#0d4430");
+          green.addColorStop(0.68, "#176344");
+          green.addColorStop(1, "#062c21");
+          ctx.fillStyle = green;
+          ctx.fill(path);
+
+          ctx.save();
+          ctx.clip(path);
+          drawBranchTexture(layer, cx, layerTop, layerBottom, drawWidth, random);
+          ctx.restore();
+        }
+
+        drawTreeContour(cx, topY, bottomY, maxHalf);
+        drawGarland(cx, topY, bottomY, maxHalf);
+        drawOrnaments(cx, topY, bottomY, maxHalf);
+        drawTreeSnow(cx, topY, bottomY, maxHalf);
+        drawStar(cx, topY - 17, maxHalf * 0.14);
+
+        ctx.restore();
+      }
+
+      function drawBranchTexture(layer, cx, topY, bottomY, halfWidth, random) {
+        const count = state.width < 700 ? 36 : 58;
+        ctx.lineCap = "round";
+        for (let i = 0; i < count; i += 1) {
+          const t = 0.08 + random() * 0.88;
+          const y = topY + (bottomY - topY) * t;
+          const width = halfWidth * (0.4 + t * 0.65);
+          const side = random() > 0.5 ? 1 : -1;
+          const start = width * (0.05 + random() * 0.25);
+          const length = width * (0.38 + random() * 0.7);
+          const drop = 5 + random() * 15 * (1 - layer * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(cx + side * start, y);
+          ctx.quadraticCurveTo(cx + side * (start + length * 0.55), y + drop * 0.2, cx + side * (start + length), y + drop);
+          ctx.strokeStyle = `rgba(${i % 5 === 0 ? "106, 194, 142" : "25, 95, 65"}, ${0.12 + random() * 0.25})`;
+          ctx.lineWidth = 0.55 + random() * 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawTreeContour(cx, topY, bottomY, maxHalf) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        const rim = ctx.createLinearGradient(cx - maxHalf, topY, cx + maxHalf, bottomY);
+        rim.addColorStop(0, "rgba(97, 196, 141, 0)");
+        rim.addColorStop(0.58, "rgba(97, 196, 141, 0.18)");
+        rim.addColorStop(0.8, "rgba(193, 235, 208, 0.12)");
+        rim.addColorStop(1, "rgba(97, 196, 141, 0)");
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY);
+        ctx.quadraticCurveTo(cx + maxHalf * 0.42, topY + (bottomY - topY) * 0.46, cx + maxHalf, bottomY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function garlandPoint(cx, topY, bottomY, maxHalf, t) {
+        const y = topY + (bottomY - topY) * t;
+        const half = maxHalf * Math.pow(t, 0.9) * 0.94;
+        const x = cx + Math.sin(t * Math.PI * 10.4 - 0.6) * half;
+        return { x, y, half };
+      }
+
+      function drawGarland(cx, topY, bottomY, maxHalf) {
+        const points = [];
+        for (let i = 0; i <= 140; i += 1) {
+          points.push(garlandPoint(cx, topY, bottomY, maxHalf, 0.08 + i / 140 * 0.9));
+        }
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(205, 226, 209, 0.25)";
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        points.forEach((point, index) => {
+          if (index === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        });
+        ctx.stroke();
+
+        points.forEach((point, index) => {
+          if (index % 6 !== 0 || index === 0) return;
+          const pulse = state.twinkle
+            ? 0.55 + Math.sin(state.time * 2.2 + index * 0.37) * 0.4
+            : 0.78;
+          const color = index % 30 === 0 ? palette.red : index % 24 === 0 ? palette.ice : palette.gold;
+          const radius = state.width < 700 ? 1.8 : 2.15;
+          ctx.globalAlpha = Math.max(0.3, pulse);
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 10 + pulse * 7;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawOrnaments(cx, topY, bottomY, maxHalf) {
+        const random = mulberry32(81073);
+        state.ornaments.forEach((ornament, index) => {
+          const y = topY + (bottomY - topY) * ornament.t;
+          const depth = 0.74 + random() * 0.24;
+          const x = cx + ornament.bias * maxHalf * Math.pow(ornament.t, 0.9) * 0.82;
+          const radius = ornament.size * depth * (state.width < 700 ? 0.82 : 1);
+          const pulse = state.twinkle ? 0.88 + Math.sin(state.time * 1.15 + ornament.phase) * 0.12 : 1;
+
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.shadowColor = ornament.color;
+          ctx.shadowBlur = index % 4 === 0 ? 12 : 4;
+          ctx.fillStyle = ornament.color;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+          ctx.beginPath();
+          ctx.arc(x - radius * 0.3, y - radius * 0.32, radius * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.save();
+        ctx.fillStyle = "#d7b65c";
+        ctx.shadowColor = palette.gold;
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.arc(cx + maxHalf * 0.15, topY + (bottomY - topY) * 0.27, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTreeSnow(cx, topY, bottomY, maxHalf) {
+        const random = mulberry32(3257);
+        ctx.save();
+        ctx.strokeStyle = "rgba(220, 239, 230, 0.42)";
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = "round";
+        const count = state.width < 700 ? 18 : 30;
+        for (let i = 0; i < count; i += 1) {
+          const t = 0.12 + random() * 0.82;
+          const y = topY + (bottomY - topY) * t;
+          const side = random() > 0.5 ? 1 : -1;
+          const width = maxHalf * Math.pow(t, 0.92) * (0.65 + random() * 0.26);
+          const x = cx + side * width;
+          const length = 3 + random() * 8;
+          ctx.beginPath();
+          ctx.moveTo(x - length * 0.5, y - random() * 2);
+          ctx.quadraticCurveTo(x, y + 1.2, x + length * 0.5, y - random() * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawStar(x, y, radius) {
+        const appearance = easeOutCubic(Math.min(1, state.appear));
+        const pulse = 1 + Math.sin(state.time * 1.8) * 0.06;
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 5.2 * pulse);
+        glow.addColorStop(0, "rgba(255, 238, 173, 0.95)");
+        glow.addColorStop(0.22, "rgba(244, 199, 91, 0.52)");
+        glow.addColorStop(0.56, "rgba(244, 199, 91, 0.11)");
+        glow.addColorStop(1, "rgba(244, 199, 91, 0)");
+        ctx.globalAlpha = appearance;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 5.4 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(x, y);
+        ctx.rotate(state.time * 0.04);
+        ctx.beginPath();
+        for (let i = 0; i < 10; i += 1) {
+          const r = i % 2 === 0 ? radius * pulse : radius * 0.36;
+          const angle = -Math.PI / 2 + i * Math.PI / 5;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        const starFill = ctx.createLinearGradient(0, -radius, 0, radius);
+        starFill.addColorStop(0, "#fff2ad");
+        starFill.addColorStop(0.56, palette.gold);
+        starFill.addColorStop(1, "#c38b2f");
+        ctx.fillStyle = starFill;
+        ctx.shadowColor = palette.gold;
+        ctx.shadowBlur = 18;
+        ctx.fill();
+      }
+
+      function drawSnow(delta) {
+        if (!state.snow) return;
+        ctx.save();
+        state.flakes.forEach((flake) => {
+          flake.y += flake.speed * delta;
+          flake.phase += delta * 0.8;
+          flake.x += Math.sin(flake.phase) * flake.drift * delta;
+
+          if (flake.y > state.height + 8) {
+            flake.y = -8;
+            flake.x = Math.random() * state.width;
+          }
+          if (flake.x < -12) flake.x = state.width + 12;
+          if (flake.x > state.width + 12) flake.x = -12;
+
+          ctx.globalAlpha = flake.alpha;
+          ctx.fillStyle = palette.cream;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function addBurst(x, y, amount = 46) {
+        const colors = [palette.gold, palette.red, palette.greenLight, palette.ice, palette.cream];
+        for (let i = 0; i < amount; i += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 25 + Math.random() * 110;
+          state.bursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 26,
+            life: 1,
+            decay: 0.48 + Math.random() * 0.72,
+            size: 1 + Math.random() * 2.7,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function burstAroundTree() {
+        const tree = treeGeometry();
+        const cx = tree.x;
+        const cy = tree.topY + tree.height * 0.48;
+        addBurst(cx, cy, state.width < 700 ? 48 : 78);
+        state.appear = Math.max(0.2, state.appear);
+      }
+
+      function drawBursts(delta) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        state.bursts.forEach((particle) => {
+          particle.x += particle.vx * delta;
+          particle.y += particle.vy * delta;
+          particle.vy += 42 * delta;
+          particle.vx *= Math.pow(0.35, delta);
+          particle.vy *= Math.pow(0.72, delta);
+          particle.life -= particle.decay * delta;
+
+          if (particle.life > 0) {
+            ctx.globalAlpha = Math.max(0, particle.life);
+            ctx.fillStyle = particle.color;
+            ctx.shadowColor = particle.color;
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.size * particle.life, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.restore();
+        state.bursts = state.bursts.filter((particle) => particle.life > 0);
+      }
+
+      function render(timestamp) {
+        const delta = Math.min(0.033, (timestamp - state.lastFrame) / 1000 || 0.016);
+        state.lastFrame = timestamp;
+        state.time += delta;
+        if (state.appear < 1) state.appear = Math.min(1, state.appear + delta * 0.68);
+
+        drawBackground();
+        drawTree();
+        drawSnow(delta);
+        drawBursts(delta);
+        requestAnimationFrame(render);
+      }
+
+      function setPressed(button, pressed) {
+        button.setAttribute("aria-pressed", String(pressed));
+      }
+
+      function toggleSnow(force) {
+        state.snow = typeof force === "boolean" ? force : !state.snow;
+        ["snowButton", "sceneButton"].forEach((id) => {
+          const button = document.getElementById(id);
+          setPressed(button, state.snow);
+        });
+      }
+
+      function toggleTwinkle() {
+        state.twinkle = !state.twinkle;
+        setPressed(document.getElementById("twinkleButton"), state.twinkle);
+      }
+
+      function getAudioContext() {
+        if (!state.audioContext) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) state.audioContext = new AudioContext();
+        }
+        return state.audioContext;
+      }
+
+      function playChime() {
+        if (!state.sound) return;
+        const audio = getAudioContext();
+        if (!audio) return;
+        if (audio.state === "suspended") audio.resume();
+
+        const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880];
+        notes.forEach((frequency, index) => {
+          const start = audio.currentTime + index * 0.28;
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, start);
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(0.055, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 1.25);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start(start);
+          oscillator.stop(start + 1.35);
+        });
+      }
+
+      function toggleSound() {
+        state.sound = !state.sound;
+        setPressed(document.getElementById("soundButton"), state.sound);
+        window.clearTimeout(state.soundTimer);
+        if (state.sound) {
+          playChime();
+          state.soundTimer = window.setInterval(playChime, 5200);
+        } else if (state.audioContext) {
+          state.audioContext.suspend();
+        }
+      }
+
+      function replayScene() {
+        state.appear = reducedMotion ? 1 : 0;
+        state.bursts = [];
+        burstAroundTree();
+        if (state.sound) playChime();
+      }
+
+      const greetingDialog = document.getElementById("greetingDialog");
+      const greetingForm = document.getElementById("greetingForm");
+      const cardToInput = document.getElementById("cardTo");
+      const cardFromInput = document.getElementById("cardFromInput");
+      const cardMessageInput = document.getElementById("cardMessageInput");
+      const cardMessage = document.getElementById("cardMessage");
+      const cardRecipient = document.getElementById("cardRecipient");
+      const cardFrom = document.getElementById("cardFrom");
+      const formNote = document.getElementById("formNote");
+
+      function readSavedGreeting() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("christmas-tree-v17.6-greeting") || "null");
+          if (!saved) return;
+          cardToInput.value = saved.to || "friends";
+          cardFromInput.value = saved.from || "friends at v17.6";
+          cardMessageInput.value = saved.message || cardMessage.textContent;
+          cardMessage.textContent = cardMessageInput.value;
+          cardRecipient.textContent = cardToInput.value;
+          cardFrom.textContent = cardFromInput.value;
+        } catch {
+          localStorage.removeItem("christmas-tree-v17.6-greeting");
+        }
+      }
+
+      function saveGreeting() {
+        const greeting = {
+          to: cardToInput.value.trim() || "friends",
+          from: cardFromInput.value.trim() || "friends at v17.6",
+          message: cardMessageInput.value.trim() || "May your season be full of light."
+        };
+        cardMessage.textContent = greeting.message;
+        cardRecipient.textContent = greeting.to;
+        cardFrom.textContent = greeting.from;
+        localStorage.setItem("christmas-tree-v17.6-greeting", JSON.stringify(greeting));
+        formNote.textContent = "Greeting saved on this device.";
+        window.setTimeout(() => {
+          formNote.textContent = "";
+        }, 2600);
+      }
+
+      async function shareGreeting() {
+        const message = `${cardToInput.value.trim() || "friends"}, ${cardMessageInput.value.trim() || "Merry Christmas!"} — ${cardFromInput.value.trim() || "friends at v17.6"}`;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: "Merry Christmas",
+              text: message,
+              url: window.location.href
+            });
+            formNote.textContent = "Greeting shared.";
+          } else {
+            await navigator.clipboard.writeText(`${message}\n${window.location.href}`);
+            formNote.textContent = "Greeting copied.";
+          }
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            formNote.textContent = "Sharing is unavailable in this browser.";
+          }
+        }
+        window.setTimeout(() => {
+          formNote.textContent = "";
+        }, 2600);
+      }
+
+      function updateCountdown() {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        let christmas = new Date(currentYear, 11, 25, 0, 0, 0);
+        if (now > new Date(currentYear, 11, 25, 23, 59, 59)) {
+          christmas = new Date(currentYear + 1, 11, 25, 0, 0, 0);
+        }
+        const days = Math.max(0, Math.ceil((christmas - now) / 86400000));
+        document.getElementById("christmasCountdown").textContent = days === 1 ? "1 day" : `${days} days`;
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("pointermove", (event) => {
+        state.pointerX = (event.clientX / state.width - 0.5) * 2;
+        state.pointerY = (event.clientY / state.height - 0.5) * 2;
+      }, { passive: true });
+
+      canvas.addEventListener("pointerdown", (event) => {
+        addBurst(event.clientX, event.clientY, 34);
+        if (state.sound) playChime();
+      });
+
+      document.getElementById("sparkleButton").addEventListener("click", burstAroundTree);
+      document.getElementById("twinkleButton").addEventListener("click", toggleTwinkle);
+      document.getElementById("soundButton").addEventListener("click", toggleSound);
+      document.getElementById("snowButton").addEventListener("click", () => toggleSnow());
+      document.getElementById("sceneButton").addEventListener("click", () => toggleSnow());
+      document.getElementById("replayButton").addEventListener("click", replayScene);
+
+      document.getElementById("openCard").addEventListener("click", () => {
+        greetingDialog.showModal();
+      });
+      document.getElementById("closeCard").addEventListener("click", () => {
+        greetingDialog.close();
+      });
+      greetingDialog.addEventListener("click", (event) => {
+        if (event.target === greetingDialog) greetingDialog.close();
+      });
+      greetingForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        saveGreeting();
+      });
+      document.getElementById("shareButton").addEventListener("click", shareGreeting);
+
+      readSavedGreeting();
+      updateCountdown();
+      resize();
+      requestAnimationFrame((timestamp) => {
+        state.lastFrame = timestamp;
+        requestAnimationFrame(render);
+      });
+      window.setTimeout(burstAroundTree, reducedMotion ? 0 : 900);
+    })();
+  </script>
+</body>
+</html>
